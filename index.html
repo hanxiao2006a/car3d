@@ -2,81 +2,108 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>3D 汽车环绕演示</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; }
   body {
-    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: radial-gradient(120% 90% at 50% 0%, #232b3d 0%, #11151f 55%, #07090f 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #202633 0%, #10141d 55%, #07090f 100%);
     color: #eef2f8;
   }
   #scene { position: fixed; inset: 0; touch-action: none; }
   .glass {
-    background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
-    border: 1px solid rgba(255,255,255,.28);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 28px rgba(0,0,0,.45);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.045));
+    border: 1px solid rgba(255,255,255,.24);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 8px 28px rgba(0,0,0,.42);
+    backdrop-filter: blur(14px) saturate(155%);
+    -webkit-backdrop-filter: blur(14px) saturate(155%);
   }
   header {
-    position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%;
-    transform: translateX(-50%); z-index: 10; text-align: center;
-    padding: 10px 26px; border-radius: 20px; pointer-events: none; white-space: nowrap;
+    position: fixed; z-index: 10; pointer-events: none;
+    top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
+    text-shadow: 0 2px 14px rgba(0,0,0,.75);
   }
-  header h1 { font-size: 20px; letter-spacing: 4px; font-weight: 700; }
-  header p { font-size: 12px; color: rgba(238,242,248,.72); margin-top: 3px; letter-spacing: 1px; }
+  header h1 { font-size: 17px; line-height: 1.25; letter-spacing: 3px; font-weight: 650; }
+  header p { margin-top: 3px; font-size: 11px; letter-spacing: 1px; color: rgba(238,242,248,.68); }
   #hint {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(118px + env(safe-area-inset-bottom)); z-index: 10;
-    font-size: 12.5px; color: rgba(238,242,248,.78); letter-spacing: 1px;
-    padding: 7px 16px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+    position: fixed; z-index: 10; pointer-events: none;
+    top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+    padding: 7px 11px; border-radius: 999px;
+    font-size: 11.5px; letter-spacing: .5px; color: rgba(238,242,248,.82);
     transition: opacity .6s;
   }
-  #panel {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10;
-    display: flex; flex-direction: column; gap: 10px; align-items: center;
-    padding: 12px 16px; border-radius: 24px; max-width: calc(100vw - 20px);
-  }
-  .row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  .row .label { font-size: 12px; color: rgba(238,242,248,.7); letter-spacing: 2px; }
-  button {
-    font: inherit; color: #eef2f8; cursor: pointer; min-height: 44px;
-    border-radius: 999px; padding: 0 18px; font-size: 14px; letter-spacing: 1px;
-    transition: transform .15s, box-shadow .15s, background .15s;
-  }
-  button:active { transform: scale(.95); }
-  button.on {
-    background: linear-gradient(145deg, rgba(120,190,255,.45), rgba(70,130,255,.22));
-    border-color: rgba(160,210,255,.75);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 18px rgba(90,160,255,.55);
+  /* Default state is one compact bottom bar, so the car stays fully visible. */
+  #dock {
+    position: fixed; z-index: 12; left: 50%; transform: translateX(-50%);
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 7px;
+    min-height: 50px; padding: 6px 8px; border-radius: 999px;
+    max-width: calc(100vw - 20px);
   }
   .swatch {
-    width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
-    border: 2px solid rgba(255,255,255,.35);
-    box-shadow: inset 0 2px 5px rgba(255,255,255,.55), inset 0 -4px 8px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.5);
+    width: 32px; height: 32px; flex: 0 0 32px; padding: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.34); cursor: pointer;
+    box-shadow: inset 0 2px 5px rgba(255,255,255,.50), inset 0 -4px 8px rgba(0,0,0,.48), 0 3px 10px rgba(0,0,0,.45);
   }
-  .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 18px rgba(255,255,255,.45); }
+  .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.82), 0 0 16px rgba(255,255,255,.38); }
+  .divider { width: 1px; height: 26px; background: rgba(255,255,255,.22); }
+  button { font: inherit; color: #eef2f8; cursor: pointer; }
+  #btnSettings {
+    min-width: 64px; height: 38px; padding: 0 13px; border-radius: 999px;
+    font-size: 13.5px; letter-spacing: 1px;
+  }
+  #btnSettings[aria-expanded="true"] {
+    background: linear-gradient(145deg, rgba(120,190,255,.42), rgba(70,130,255,.20));
+    border-color: rgba(160,210,255,.72);
+  }
+  #panel {
+    position: fixed; z-index: 11; left: 50%;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    width: min(360px, calc(100vw - 24px)); padding: 10px; border-radius: 20px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translate(-50%, 10px) scale(.98);
+    transition: opacity .22s ease, transform .22s ease, visibility .22s;
+  }
+  #panel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
+  #panel button {
+    min-height: 44px; padding: 0 12px; border-radius: 14px;
+    font-size: 14px; letter-spacing: 1px;
+  }
+  #panel button.on {
+    background: linear-gradient(145deg, rgba(120,190,255,.42), rgba(70,130,255,.20));
+    border-color: rgba(160,210,255,.72);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 16px rgba(90,160,255,.42);
+  }
+  button:active { transform: scale(.96); }
   #loading {
     position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
     gap: 16px; align-items: center; justify-content: center;
-    background: radial-gradient(120% 90% at 50% 0%, #232b3d 0%, #0a0d14 100%);
+    background: radial-gradient(120% 90% at 50% 0%, #202633 0%, #0a0d14 100%);
     transition: opacity .5s; font-size: 15px; letter-spacing: 3px;
   }
   #loading.done { opacity: 0; pointer-events: none; }
   .spinner {
-    width: 52px; height: 52px; border-radius: 50%;
-    border: 3px solid rgba(255,255,255,.15); border-top-color: #7db8ff;
-    animation: spin 0.9s linear infinite;
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.15); border-top-color: #8fc2ff;
+    animation: spin .9s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+    #panel { transition: none; }
+  }
   @media (max-width: 560px) {
-    header h1 { font-size: 17px; letter-spacing: 3px; }
-    #hint { bottom: calc(168px + env(safe-area-inset-bottom)); font-size: 11.5px; }
-    button { padding: 0 14px; font-size: 13.5px; }
+    header { left: 14px; }
+    header h1 { font-size: 15px; letter-spacing: 2px; }
+    header p { display: none; }
+    #hint { font-size: 10.5px; padding: 6px 9px; }
+    #dock { gap: 5px; min-height: 48px; padding: 5px 7px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .swatch { width: 29px; height: 29px; flex-basis: 29px; }
+    #btnSettings { min-width: 58px; height: 36px; padding: 0 10px; font-size: 13px; }
+    #panel { bottom: calc(66px + env(safe-area-inset-bottom)); }
   }
 </style>
 <script type="importmap">
@@ -89,29 +116,29 @@
 <body>
 <div id="scene"></div>
 
-<header class="glass">
+<header>
   <h1>3D 汽车环绕</h1>
-  <p>Blender 建模 · glTF · Three.js 实时渲染</p>
+  <p>写实轿跑 · Blender 建模 · Three.js 实时渲染</p>
 </header>
 
-<div id="hint" class="glass">拖动环绕 · 双指/滚轮缩放 · 双击复位视角</div>
+<div id="hint" class="glass">拖动环绕 · 双指缩放</div>
 
-<div id="panel" class="glass">
-  <div class="row">
-    <span class="label">车漆</span>
-    <button class="swatch on" data-color="0x8f0a12" style="background:radial-gradient(circle at 32% 28%,#ff6b6b,#8f0a12 62%)" aria-label="红色"></button>
-    <button class="swatch" data-color="0x0b3d91" style="background:radial-gradient(circle at 32% 28%,#6db3ff,#0b3d91 62%)" aria-label="蓝色"></button>
-    <button class="swatch" data-color="0x111318" style="background:radial-gradient(circle at 32% 28%,#5a6270,#111318 62%)" aria-label="黑色"></button>
-    <button class="swatch" data-color="0xe8ebef" style="background:radial-gradient(circle at 32% 28%,#ffffff,#c9ced6 62%)" aria-label="白色"></button>
-    <button class="swatch" data-color="0xb8860b" style="background:radial-gradient(circle at 32% 28%,#ffe08a,#b8860b 62%)" aria-label="金色"></button>
-  </div>
-  <div class="row">
-    <button id="btnRotate" class="glass on">自动旋转</button>
-    <button id="btnWire" class="glass">线框模式</button>
-    <button id="btnLight" class="glass on">车灯</button>
-    <button id="btnReset" class="glass">复位视角</button>
-  </div>
+<div id="panel" class="glass" aria-hidden="true">
+  <button id="btnRotate" class="glass on">自动旋转</button>
+  <button id="btnLight" class="glass on">车灯</button>
+  <button id="btnWire" class="glass">线框模式</button>
+  <button id="btnReset" class="glass">复位视角</button>
 </div>
+
+<nav id="dock" class="glass" aria-label="汽车设置">
+  <button class="swatch on" data-color="0x6d0710" style="background:radial-gradient(circle at 32% 28%,#c94a52,#6d0710 64%)" aria-label="红色车漆"></button>
+  <button class="swatch" data-color="0x0a2d5c" style="background:radial-gradient(circle at 32% 28%,#4f83bd,#0a2d5c 64%)" aria-label="蓝色车漆"></button>
+  <button class="swatch" data-color="0x0c0e11" style="background:radial-gradient(circle at 32% 28%,#59616c,#0c0e11 64%)" aria-label="黑色车漆"></button>
+  <button class="swatch" data-color="0xdfe3e8" style="background:radial-gradient(circle at 32% 28%,#ffffff,#b9c0c9 64%)" aria-label="白色车漆"></button>
+  <button class="swatch" data-color="0x8a6414" style="background:radial-gradient(circle at 32% 28%,#e3bd62,#8a6414 64%)" aria-label="金色车漆"></button>
+  <span class="divider"></span>
+  <button id="btnSettings" class="glass" aria-expanded="false" aria-controls="panel">设置</button>
+</nav>
 
 <div id="loading"><div class="spinner"></div><div id="loadText">正在加载 3D 汽车…</div></div>
 
@@ -122,96 +149,193 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const container = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.02;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x0a0d14, 16, 34);
+scene.fog = new THREE.Fog(0x0a0d14, 18, 38);
 
+// Image-based studio reflections: this is what gives the clearcoat and glass
+// long, soft highlights instead of flat game-like shading.
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
-const CAM_HOME = new THREE.Vector3(5.6, 2.3, 5.4);
-camera.position.copy(CAM_HOME);
-
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 0.55, 0);
+controls.target.set(0, 0.62, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.minDistance = 3.2;
+controls.minDistance = 3.4;
 controls.maxDistance = 15;
 controls.maxPolarAngle = Math.PI * 0.52;
 controls.autoRotate = true;
-controls.autoRotateSpeed = 1.4;
+controls.autoRotateSpeed = 0.9;
 
-scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x1a1d24, 0.55));
-const sun = new THREE.DirectionalLight(0xffffff, 2.4);
-sun.position.set(6, 9, 4);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -5; sun.shadow.camera.right = 5;
-sun.shadow.camera.top = 5; sun.shadow.camera.bottom = -5;
-sun.shadow.bias = -0.0004;
-scene.add(sun);
-const rim = new THREE.DirectionalLight(0x7db8ff, 1.1);
+function frameCamera() {
+  const aspect = innerWidth / innerHeight;
+  const distance = aspect < 0.68 ? 10.4 : aspect < 1.05 ? 8.8 : 7.45;
+  const direction = new THREE.Vector3(0.72, 0.31, 0.66).normalize();
+  camera.position.copy(controls.target).addScaledVector(direction, distance);
+  camera.lookAt(controls.target);
+}
+frameCamera();
+
+scene.add(new THREE.HemisphereLight(0xd7e6ff, 0x171a20, 0.42));
+const key = new THREE.DirectionalLight(0xfff2e2, 2.15);
+key.position.set(6, 9, 4);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -5; key.shadow.camera.right = 5;
+key.shadow.camera.top = 5; key.shadow.camera.bottom = -5;
+key.shadow.camera.near = 2; key.shadow.camera.far = 22;
+key.shadow.bias = -0.00035;
+key.shadow.normalBias = 0.018;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x8fc2ff, 0.85);
 rim.position.set(-7, 3.5, -5);
 scene.add(rim);
+const fill = new THREE.DirectionalLight(0xffffff, 0.38);
+fill.position.set(-4, 2.5, 6);
+scene.add(fill);
 
+// Restrained studio floor: subtle radial falloff, no neon rings.
+function floorTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(256, 256, 30, 256, 256, 256);
+  gradient.addColorStop(0, '#252c38');
+  gradient.addColorStop(0.48, '#171c26');
+  gradient.addColorStop(1, '#090c12');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 512, 512);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
 const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(9, 72),
-  new THREE.MeshStandardMaterial({ color: 0x141922, metalness: 0.65, roughness: 0.32 })
+  new THREE.CircleGeometry(15, 80),
+  new THREE.MeshStandardMaterial({
+    map: floorTexture(), color: 0xffffff, metalness: 0.08,
+    roughness: 0.42, envMapIntensity: 0.52
+  })
 );
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor);
 
-for (const [r, opacity] of [[3.6, 0.85], [4.35, 0.35]]) {
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(r - 0.035, r + 0.035, 96),
-    new THREE.MeshBasicMaterial({ color: 0x5ea8ff, transparent: true, opacity, side: THREE.DoubleSide })
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.012;
-  scene.add(ring);
-}
-
 const beams = [];
 for (const side of [1, -1]) {
-  const spot = new THREE.SpotLight(0xcfe2ff, 60, 14, 0.42, 0.55, 1.6);
-  spot.position.set(2.3, 0.63, side * 0.46);
-  spot.target.position.set(9, 0.1, side * 0.9);
+  const spot = new THREE.SpotLight(0xd8e8ff, 42, 14, 0.40, 0.62, 1.7);
+  spot.position.set(2.38, 0.66, side * 0.56);
+  spot.target.position.set(9, 0.08, side * 0.95);
   scene.add(spot, spot.target);
   beams.push(spot);
+}
+
+// Upgrade exported materials to physical PBR variants by name.
+function physicalMaterial(source) {
+  const name = source.name || '';
+  const material = new THREE.MeshPhysicalMaterial({
+    name,
+    color: source.color ? source.color.clone() : new THREE.Color(0xffffff),
+    metalness: source.metalness ?? 0,
+    roughness: source.roughness ?? 0.5,
+    transparent: !!source.transparent,
+    opacity: source.opacity ?? 1,
+    emissive: source.emissive ? source.emissive.clone() : new THREE.Color(0x000000),
+    emissiveIntensity: source.emissiveIntensity ?? 1,
+    envMapIntensity: 0.82
+  });
+  if (name.startsWith('Paint')) {
+    material.color.set(0x6d0710);
+    material.metalness = 0.18;
+    material.roughness = 0.36;
+    material.clearcoat = 1.0;
+    material.clearcoatRoughness = 0.065;
+    material.envMapIntensity = 1.18;
+  } else if (name.startsWith('Glass')) {
+    material.color.set(0x07131d);
+    material.metalness = 0;
+    material.roughness = 0.035;
+    material.transparent = true;
+    material.opacity = 0.92;
+    material.clearcoat = 1.0;
+    material.clearcoatRoughness = 0.025;
+    material.envMapIntensity = 1.55;
+  } else if (name.startsWith('GlossBlack')) {
+    material.metalness = 0.22;
+    material.roughness = 0.20;
+    material.clearcoat = 0.82;
+    material.clearcoatRoughness = 0.07;
+    material.envMapIntensity = 1.05;
+  } else if (name.startsWith('Tire')) {
+    material.metalness = 0;
+    material.roughness = 0.96;
+    material.envMapIntensity = 0.24;
+  } else if (name.startsWith('Chrome')) {
+    material.metalness = 1;
+    material.roughness = 0.16;
+    material.envMapIntensity = 1.28;
+  } else if (name.startsWith('SatinMetal')) {
+    material.metalness = 0.92;
+    material.roughness = 0.34;
+    material.envMapIntensity = 1.02;
+  } else if (name.startsWith('BrakeDisc')) {
+    material.metalness = 0.92;
+    material.roughness = 0.38;
+    material.envMapIntensity = 0.88;
+  } else if (name.startsWith('Headlight')) {
+    material.clearcoat = 1;
+    material.clearcoatRoughness = 0.03;
+    material.envMapIntensity = 1.25;
+  } else if (name.startsWith('Taillight')) {
+    material.clearcoat = 1;
+    material.clearcoatRoughness = 0.04;
+    material.envMapIntensity = 1.08;
+  }
+  return material;
 }
 
 const paintMats = [], allMats = new Set(), lampMats = [];
 const loader = new GLTFLoader();
 loader.load('car.glb', (gltf) => {
   const car = gltf.scene;
-  car.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of mats) {
-        allMats.add(m);
-        if (m.name.startsWith('Paint')) paintMats.push(m);
-        if (m.name.startsWith('Headlight') || m.name.startsWith('Taillight')) lampMats.push(m);
+  const replacements = new Map();
+  car.traverse((object) => {
+    if (!object.isMesh) return;
+    object.castShadow = true;
+    object.receiveShadow = true;
+    const convert = (source) => {
+      if (!replacements.has(source)) {
+        const upgraded = physicalMaterial(source);
+        replacements.set(source, upgraded);
+        allMats.add(upgraded);
+        if (upgraded.name.startsWith('Paint')) paintMats.push(upgraded);
+        if (upgraded.name.startsWith('Headlight') || upgraded.name.startsWith('Taillight')) {
+          lampMats.push(upgraded);
+        }
       }
-    }
+      return replacements.get(source);
+    };
+    object.material = Array.isArray(object.material)
+      ? object.material.map(convert)
+      : convert(object.material);
   });
   scene.add(car);
   document.getElementById('loading').classList.add('done');
-}, (ev) => {
-  if (ev.total) document.getElementById('loadText').textContent =
-    '正在加载 3D 汽车… ' + Math.round(ev.loaded / ev.total * 100) + '%';
+}, (event) => {
+  if (event.total) {
+    document.getElementById('loadText').textContent =
+      '正在加载 3D 汽车… ' + Math.round(event.loaded / event.total * 100) + '%';
+  }
 }, () => {
   document.getElementById('loadText').textContent = '模型加载失败，请检查网络后刷新';
 });
@@ -219,13 +343,23 @@ loader.load('car.glb', (gltf) => {
 const hint = document.getElementById('hint');
 renderer.domElement.addEventListener('pointerdown', () => { hint.style.opacity = '0'; }, { once: true });
 
-document.querySelectorAll('.swatch').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.swatch').forEach((b) => b.classList.remove('on'));
-    btn.classList.add('on');
-    const c = new THREE.Color(parseInt(btn.dataset.color));
-    paintMats.forEach((m) => m.color.copy(c));
+document.querySelectorAll('.swatch').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach((item) => item.classList.remove('on'));
+    button.classList.add('on');
+    const color = new THREE.Color(parseInt(button.dataset.color));
+    paintMats.forEach((material) => material.color.copy(color));
   });
+});
+
+const panel = document.getElementById('panel');
+const btnSettings = document.getElementById('btnSettings');
+btnSettings.addEventListener('click', () => {
+  const open = !panel.classList.contains('open');
+  panel.classList.toggle('open', open);
+  panel.setAttribute('aria-hidden', String(!open));
+  btnSettings.setAttribute('aria-expanded', String(open));
+  btnSettings.textContent = open ? '收起' : '设置';
 });
 
 const btnRotate = document.getElementById('btnRotate');
@@ -238,20 +372,24 @@ const btnWire = document.getElementById('btnWire');
 btnWire.addEventListener('click', () => {
   const on = !btnWire.classList.contains('on');
   btnWire.classList.toggle('on', on);
-  allMats.forEach((m) => { m.wireframe = on; });
+  allMats.forEach((material) => { material.wireframe = on; });
 });
 
 const btnLight = document.getElementById('btnLight');
 btnLight.addEventListener('click', () => {
   const on = !btnLight.classList.contains('on');
   btnLight.classList.toggle('on', on);
-  beams.forEach((b) => { b.visible = on; });
-  lampMats.forEach((m) => { m.emissiveIntensity = on ? 2.2 : 0.05; });
+  beams.forEach((beam) => { beam.visible = on; });
+  lampMats.forEach((material) => {
+    material.emissiveIntensity = on
+      ? (material.name.startsWith('Taillight') ? 1.45 : 0.72)
+      : 0.04;
+  });
 });
 
 function resetView() {
-  camera.position.copy(CAM_HOME);
-  controls.target.set(0, 0.55, 0);
+  controls.target.set(0, 0.62, 0);
+  frameCamera();
 }
 document.getElementById('btnReset').addEventListener('click', resetView);
 renderer.domElement.addEventListener('dblclick', resetView);
