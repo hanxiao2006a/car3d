@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>3D 汽车环绕演示</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #232b3d 0%, #11151f 55%, #07090f 100%);
+    color: #eef2f8;
+  }
+  #scene { position: fixed; inset: 0; touch-action: none; }
+  .glass {
+    background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+    border: 1px solid rgba(255,255,255,.28);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 28px rgba(0,0,0,.45);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+  }
+  header {
+    position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); z-index: 10; text-align: center;
+    padding: 10px 26px; border-radius: 20px; pointer-events: none; white-space: nowrap;
+  }
+  header h1 { font-size: 20px; letter-spacing: 4px; font-weight: 700; }
+  header p { font-size: 12px; color: rgba(238,242,248,.72); margin-top: 3px; letter-spacing: 1px; }
+  #hint {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(118px + env(safe-area-inset-bottom)); z-index: 10;
+    font-size: 12.5px; color: rgba(238,242,248,.78); letter-spacing: 1px;
+    padding: 7px 16px; border-radius: 999px; pointer-events: none; white-space: nowrap;
+    transition: opacity .6s;
+  }
+  #panel {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10;
+    display: flex; flex-direction: column; gap: 10px; align-items: center;
+    padding: 12px 16px; border-radius: 24px; max-width: calc(100vw - 20px);
+  }
+  .row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .row .label { font-size: 12px; color: rgba(238,242,248,.7); letter-spacing: 2px; }
+  button {
+    font: inherit; color: #eef2f8; cursor: pointer; min-height: 44px;
+    border-radius: 999px; padding: 0 18px; font-size: 14px; letter-spacing: 1px;
+    transition: transform .15s, box-shadow .15s, background .15s;
+  }
+  button:active { transform: scale(.95); }
+  button.on {
+    background: linear-gradient(145deg, rgba(120,190,255,.45), rgba(70,130,255,.22));
+    border-color: rgba(160,210,255,.75);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 18px rgba(90,160,255,.55);
+  }
+  .swatch {
+    width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35);
+    box-shadow: inset 0 2px 5px rgba(255,255,255,.55), inset 0 -4px 8px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.5);
+  }
+  .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 18px rgba(255,255,255,.45); }
+  #loading {
+    position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+    gap: 16px; align-items: center; justify-content: center;
+    background: radial-gradient(120% 90% at 50% 0%, #232b3d 0%, #0a0d14 100%);
+    transition: opacity .5s; font-size: 15px; letter-spacing: 3px;
+  }
+  #loading.done { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.15); border-top-color: #7db8ff;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  @media (max-width: 560px) {
+    header h1 { font-size: 17px; letter-spacing: 3px; }
+    #hint { bottom: calc(168px + env(safe-area-inset-bottom)); font-size: 11.5px; }
+    button { padding: 0 14px; font-size: 13.5px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+
+<header class="glass">
+  <h1>3D 汽车环绕</h1>
+  <p>Blender 建模 · glTF · Three.js 实时渲染</p>
+</header>
+
+<div id="hint" class="glass">拖动环绕 · 双指/滚轮缩放 · 双击复位视角</div>
+
+<div id="panel" class="glass">
+  <div class="row">
+    <span class="label">车漆</span>
+    <button class="swatch on" data-color="0x8f0a12" style="background:radial-gradient(circle at 32% 28%,#ff6b6b,#8f0a12 62%)" aria-label="红色"></button>
+    <button class="swatch" data-color="0x0b3d91" style="background:radial-gradient(circle at 32% 28%,#6db3ff,#0b3d91 62%)" aria-label="蓝色"></button>
+    <button class="swatch" data-color="0x111318" style="background:radial-gradient(circle at 32% 28%,#5a6270,#111318 62%)" aria-label="黑色"></button>
+    <button class="swatch" data-color="0xe8ebef" style="background:radial-gradient(circle at 32% 28%,#ffffff,#c9ced6 62%)" aria-label="白色"></button>
+    <button class="swatch" data-color="0xb8860b" style="background:radial-gradient(circle at 32% 28%,#ffe08a,#b8860b 62%)" aria-label="金色"></button>
+  </div>
+  <div class="row">
+    <button id="btnRotate" class="glass on">自动旋转</button>
+    <button id="btnWire" class="glass">线框模式</button>
+    <button id="btnLight" class="glass on">车灯</button>
+    <button id="btnReset" class="glass">复位视角</button>
+  </div>
+</div>
+
+<div id="loading"><div class="spinner"></div><div id="loadText">正在加载 3D 汽车…</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const container = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0a0d14, 16, 34);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
+const CAM_HOME = new THREE.Vector3(5.6, 2.3, 5.4);
+camera.position.copy(CAM_HOME);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.55, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 3.2;
+controls.maxDistance = 15;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.4;
+
+scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x1a1d24, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(6, 9, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -5; sun.shadow.camera.right = 5;
+sun.shadow.camera.top = 5; sun.shadow.camera.bottom = -5;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x7db8ff, 1.1);
+rim.position.set(-7, 3.5, -5);
+scene.add(rim);
+
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(9, 72),
+  new THREE.MeshStandardMaterial({ color: 0x141922, metalness: 0.65, roughness: 0.32 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+for (const [r, opacity] of [[3.6, 0.85], [4.35, 0.35]]) {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(r - 0.035, r + 0.035, 96),
+    new THREE.MeshBasicMaterial({ color: 0x5ea8ff, transparent: true, opacity, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.012;
+  scene.add(ring);
+}
+
+const beams = [];
+for (const side of [1, -1]) {
+  const spot = new THREE.SpotLight(0xcfe2ff, 60, 14, 0.42, 0.55, 1.6);
+  spot.position.set(2.3, 0.63, side * 0.46);
+  spot.target.position.set(9, 0.1, side * 0.9);
+  scene.add(spot, spot.target);
+  beams.push(spot);
+}
+
+const paintMats = [], allMats = new Set(), lampMats = [];
+const loader = new GLTFLoader();
+loader.load('car.glb', (gltf) => {
+  const car = gltf.scene;
+  car.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        allMats.add(m);
+        if (m.name.startsWith('Paint')) paintMats.push(m);
+        if (m.name.startsWith('Headlight') || m.name.startsWith('Taillight')) lampMats.push(m);
+      }
+    }
+  });
+  scene.add(car);
+  document.getElementById('loading').classList.add('done');
+}, (ev) => {
+  if (ev.total) document.getElementById('loadText').textContent =
+    '正在加载 3D 汽车… ' + Math.round(ev.loaded / ev.total * 100) + '%';
+}, () => {
+  document.getElementById('loadText').textContent = '模型加载失败，请检查网络后刷新';
+});
+
+const hint = document.getElementById('hint');
+renderer.domElement.addEventListener('pointerdown', () => { hint.style.opacity = '0'; }, { once: true });
+
+document.querySelectorAll('.swatch').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach((b) => b.classList.remove('on'));
+    btn.classList.add('on');
+    const c = new THREE.Color(parseInt(btn.dataset.color));
+    paintMats.forEach((m) => m.color.copy(c));
+  });
+});
+
+const btnRotate = document.getElementById('btnRotate');
+btnRotate.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  btnRotate.classList.toggle('on', controls.autoRotate);
+});
+
+const btnWire = document.getElementById('btnWire');
+btnWire.addEventListener('click', () => {
+  const on = !btnWire.classList.contains('on');
+  btnWire.classList.toggle('on', on);
+  allMats.forEach((m) => { m.wireframe = on; });
+});
+
+const btnLight = document.getElementById('btnLight');
+btnLight.addEventListener('click', () => {
+  const on = !btnLight.classList.contains('on');
+  btnLight.classList.toggle('on', on);
+  beams.forEach((b) => { b.visible = on; });
+  lampMats.forEach((m) => { m.emissiveIntensity = on ? 2.2 : 0.05; });
+});
+
+function resetView() {
+  camera.position.copy(CAM_HOME);
+  controls.target.set(0, 0.55, 0);
+}
+document.getElementById('btnReset').addEventListener('click', resetView);
+renderer.domElement.addEventListener('dblclick', resetView);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
