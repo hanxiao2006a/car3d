@@ -22,22 +22,23 @@
   }
   header {
     position: fixed; z-index: 10; pointer-events: none;
-    top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
+    top: calc(76px + env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
     text-shadow: 0 2px 14px rgba(0,0,0,.75);
   }
   header h1 { font-size: 17px; line-height: 1.25; letter-spacing: 3px; font-weight: 650; }
   header p { margin-top: 3px; font-size: 11px; letter-spacing: 1px; color: rgba(238,242,248,.68); }
   #hint {
     position: fixed; z-index: 10; pointer-events: none;
-    top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+    top: calc(76px + env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
     padding: 7px 11px; border-radius: 999px;
     font-size: 11.5px; letter-spacing: .5px; color: rgba(238,242,248,.82);
     transition: opacity .6s;
   }
-  /* Default state is one compact bottom bar, so the car stays fully visible. */
+  /* All controls live in one compact bar above the car (Han: buttons on top,
+     nothing occluding the car from below). */
   #dock {
     position: fixed; z-index: 12; left: 50%; transform: translateX(-50%);
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    top: calc(12px + env(safe-area-inset-top));
     display: flex; align-items: center; gap: 7px;
     min-height: 50px; padding: 6px 8px; border-radius: 999px;
     max-width: calc(100vw - 20px);
@@ -60,11 +61,11 @@
   }
   #panel {
     position: fixed; z-index: 11; left: 50%;
-    bottom: calc(72px + env(safe-area-inset-bottom));
+    top: calc(72px + env(safe-area-inset-top));
     width: min(360px, calc(100vw - 24px)); padding: 10px; border-radius: 20px;
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
     opacity: 0; visibility: hidden; pointer-events: none;
-    transform: translate(-50%, 10px) scale(.98);
+    transform: translate(-50%, -10px) scale(.98);
     transition: opacity .22s ease, transform .22s ease, visibility .22s;
   }
   #panel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
@@ -100,10 +101,12 @@
     header h1 { font-size: 15px; letter-spacing: 2px; }
     header p { display: none; }
     #hint { font-size: 10.5px; padding: 6px 9px; }
-    #dock { gap: 5px; min-height: 48px; padding: 5px 7px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+    #dock { gap: 5px; min-height: 48px; padding: 5px 7px; top: calc(10px + env(safe-area-inset-top)); }
+    header { top: calc(68px + env(safe-area-inset-top)); }
+    #hint { top: calc(68px + env(safe-area-inset-top)); }
     .swatch { width: 29px; height: 29px; flex-basis: 29px; }
     #btnSettings { min-width: 58px; height: 36px; padding: 0 10px; font-size: 13px; }
-    #panel { bottom: calc(66px + env(safe-area-inset-bottom)); }
+    #panel { top: calc(66px + env(safe-area-inset-top)); }
   }
 
   /* Interaction panel: hidden by default, compact side sheet, car stays visible. */
@@ -111,14 +114,14 @@
   #btnInteract[aria-expanded="true"] { background: linear-gradient(145deg, rgba(120,190,255,.42), rgba(70,130,255,.20)); border-color: rgba(160,210,255,.72); }
   #ipanel {
     position: fixed; z-index: 11; right: max(10px, env(safe-area-inset-right));
-    top: 50%; transform: translate(12px, -50%); width: 196px;
-    max-height: min(78vh, 620px); overflow-y: auto; padding: 10px 11px; border-radius: 18px;
+    top: calc(72px + env(safe-area-inset-top)); transform: translate(12px, -8px); width: 196px;
+    max-height: min(calc(100vh - 92px), 620px); overflow-y: auto; padding: 10px 11px; border-radius: 18px;
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: opacity .22s ease, transform .22s ease, visibility .22s;
     scrollbar-width: none;
   }
   #ipanel::-webkit-scrollbar { display: none; }
-  #ipanel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(0, -50%); }
+  #ipanel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(0, 0); }
   #ipanel h2 { font-size: 11px; letter-spacing: 2px; color: rgba(238,242,248,.62); margin: 9px 2px 6px; font-weight: 600; }
   #ipanel h2:first-child { margin-top: 2px; }
   .igrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -138,7 +141,7 @@
   /* Small dashboard overlay, closable, hidden by default. */
   #dash {
     position: fixed; z-index: 11; left: max(12px, env(safe-area-inset-left));
-    top: calc(58px + env(safe-area-inset-top)); width: 148px; padding: 9px 11px 10px;
+    top: calc(124px + env(safe-area-inset-top)); width: 148px; padding: 9px 11px 10px;
     border-radius: 16px; opacity: 0; visibility: hidden; pointer-events: none;
     transform: translateY(-6px); transition: opacity .22s ease, transform .22s ease, visibility .22s;
   }
@@ -149,9 +152,9 @@
   #dashClose { position: absolute; top: 5px; right: 7px; width: 24px; height: 24px; border: none; background: none; font-size: 15px; color: rgba(238,242,248,.7); }
   @media (max-width: 560px) {
     #btnInteract { min-width: 56px; height: 36px; padding: 0 9px; font-size: 13px; }
-    #ipanel { top: auto; bottom: calc(66px + env(safe-area-inset-bottom)); right: 8px; transform: translateY(10px); width: 178px; max-height: 52vh; }
+    #ipanel { top: calc(66px + env(safe-area-inset-top)); right: 8px; transform: translateY(-8px); width: 178px; max-height: calc(100vh - 84px); }
     #ipanel.open { transform: translateY(0); }
-    #dash { width: 132px; top: calc(48px + env(safe-area-inset-top)); }
+    #dash { width: 132px; top: calc(104px + env(safe-area-inset-top)); }
   }
   #credit {
     position: fixed; z-index: 10; left: max(12px, env(safe-area-inset-left));
@@ -218,7 +221,7 @@
   </div>
   <h2>视角与仪表</h2>
   <div class="igrid">
-    <button id="btnCabin" class="glass">驾驶位视角</button>
+    <button id="btnCabin" class="glass">主驾视角</button>
     <button id="btnDash" class="glass">仪表盘</button>
   </div>
 </div>
@@ -267,7 +270,7 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 0.62, 0);
+controls.target.set(0, 0.72, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 3.4;
@@ -348,7 +351,7 @@ const interact = {
   lever: null, open: { doorL: false, doorR: false, hood: false, hatch: false },
   angle: { doorL: 0, doorR: 0, hood: 0, hatch: 0 },
   steerDeg: 0, steerTarget: 0, gear: 'P', leverTilt: 0.30,
-  speed: 0, cabin: false
+  speed: 0, cabin: false, lookYaw: 0, lookPitch: -0.20
 };
 const OPEN_ANGLE = { doorL: -0.96, doorR: 0.96, hood: -0.66, hatch: 0.78 };
 const LEVER_TILT = { P: 0.30, R: 0.10, N: -0.10, D: -0.30 };
@@ -443,7 +446,8 @@ btnLight.addEventListener('click', () => {
 });
 
 function resetView() {
-  controls.target.set(0, 0.62, 0);
+  if (interact.cabin) { setCabin(false); return; }
+  controls.target.set(0, 0.72, 0);
   frameCamera();
 }
 document.getElementById('btnReset').addEventListener('click', resetView);
@@ -537,9 +541,22 @@ document.getElementById('btnAllClose').addEventListener('click', () =>
 
 // Tap a door / hood / hatch on the car itself to toggle it (drag = orbit).
 const raycaster = new THREE.Raycaster();
-let downAt = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+let downAt = null, lastDrag = null;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  downAt = [e.clientX, e.clientY];
+  lastDrag = [e.clientX, e.clientY];
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!interact.cabin || !lastDrag || !(e.buttons & 1)) return;
+  const dx = e.clientX - lastDrag[0], dy = e.clientY - lastDrag[1];
+  lastDrag = [e.clientX, e.clientY];
+  interact.lookYaw = THREE.MathUtils.clamp(interact.lookYaw + dx * 0.0042, -1.05, 1.05);
+  interact.lookPitch = THREE.MathUtils.clamp(interact.lookPitch - dy * 0.0042, -0.68, 0.28);
+  applyCabinLook();
+});
 renderer.domElement.addEventListener('pointerup', (e) => {
+  lastDrag = null;
+  if (interact.cabin) { downAt = null; return; }
   if (!downAt || !interact.ready) return;
   const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
   downAt = null;
@@ -601,22 +618,43 @@ document.querySelectorAll('.gearbtn').forEach((button) => {
 });
 
 const btnCabin = document.getElementById('btnCabin');
-btnCabin.addEventListener('click', () => {
-  interact.cabin = !interact.cabin;
-  btnCabin.classList.toggle('on', interact.cabin);
+// Driver's-eye view: camera fixed at the (centre) driver's eye position,
+// drag to look around the cabin within limits; tap again to exit.
+function applyCabinLook() {
+  const yaw = interact.lookYaw, pitch = interact.lookPitch;
+  const dir = new THREE.Vector3(
+    Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  camera.lookAt(camera.position.clone().add(dir));
+}
+function setCabin(on) {
+  interact.cabin = on;
+  btnCabin.classList.toggle('on', on);
+  btnCabin.textContent = on ? '退出主驾' : '主驾视角';
   controls.autoRotate = false;
   btnRotate.classList.remove('on');
-  if (interact.cabin && interact.car) {
+  if (on && interact.car) {
     const off = interact.car.position;
-    camera.position.set(off.x, 1.04 + off.y, 0.02 + off.z);
-    controls.target.set(off.x, 0.74 + off.y, 1.35 + off.z);
-    controls.minDistance = 0.05;
+    // Eye point behind/above the steering wheel (wheel centre world
+    // ~(0, 0.65, 0.93)+off, lever ~(0, 0.6, 0.55)+off, front is +Z).
+    camera.position.set(off.x, 1.08 + off.y, 0.16 + off.z);
+    camera.fov = 56;
+    camera.updateProjectionMatrix();
+    interact.lookYaw = 0;
+    interact.lookPitch = -0.20;
+    controls.enabled = false;
+    applyCabinLook();
+    hint.textContent = '拖动环顾车内 · 点「退出主驾」返回';
+    hint.style.opacity = '1';
     setDash(true);
   } else {
-    controls.minDistance = 3.4;
+    camera.fov = 38;
+    camera.updateProjectionMatrix();
+    controls.enabled = true;
+    hint.textContent = '拖动环绕 · 点车门/盖可开关';
     resetView();
   }
-});
+}
+btnCabin.addEventListener('click', () => setCabin(!interact.cabin));
 
 const STEER_AXIS = new THREE.Vector3(-0.096, -0.357, -0.929).normalize();
 let dashTick = 0;
@@ -653,7 +691,7 @@ renderer.setAnimationLoop(() => {
   const now = performance.now();
   stepInteractions(Math.min((now - lastTime) / 1000, 0.05));
   lastTime = now;
-  controls.update();
+  if (!interact.cabin) controls.update();
   renderer.render(scene, camera);
 });
 </script>
