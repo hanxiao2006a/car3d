@@ -105,6 +105,62 @@
     #btnSettings { min-width: 58px; height: 36px; padding: 0 10px; font-size: 13px; }
     #panel { bottom: calc(66px + env(safe-area-inset-bottom)); }
   }
+
+  /* Interaction panel: hidden by default, compact side sheet, car stays visible. */
+  #btnInteract { min-width: 64px; height: 38px; padding: 0 13px; border-radius: 999px; font-size: 13.5px; letter-spacing: 1px; }
+  #btnInteract[aria-expanded="true"] { background: linear-gradient(145deg, rgba(120,190,255,.42), rgba(70,130,255,.20)); border-color: rgba(160,210,255,.72); }
+  #ipanel {
+    position: fixed; z-index: 11; right: max(10px, env(safe-area-inset-right));
+    top: 50%; transform: translate(12px, -50%); width: 196px;
+    max-height: min(78vh, 620px); overflow-y: auto; padding: 10px 11px; border-radius: 18px;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .22s ease, transform .22s ease, visibility .22s;
+    scrollbar-width: none;
+  }
+  #ipanel::-webkit-scrollbar { display: none; }
+  #ipanel.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(0, -50%); }
+  #ipanel h2 { font-size: 11px; letter-spacing: 2px; color: rgba(238,242,248,.62); margin: 9px 2px 6px; font-weight: 600; }
+  #ipanel h2:first-child { margin-top: 2px; }
+  .igrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .igrid button, .irow button {
+    min-height: 38px; padding: 0 6px; border-radius: 11px; font-size: 13px; letter-spacing: .5px;
+  }
+  .igrid button.on, .irow button.on {
+    background: linear-gradient(145deg, rgba(120,190,255,.42), rgba(70,130,255,.20));
+    border-color: rgba(160,210,255,.72);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 14px rgba(90,160,255,.42);
+  }
+  .irow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .irow.gear button { font-size: 15px; font-weight: 650; }
+  #steerRange { width: 100%; height: 34px; accent-color: #8fc2ff; cursor: pointer; }
+  .steerlabels { display: flex; justify-content: space-between; font-size: 10.5px; color: rgba(238,242,248,.62); margin-top: -4px; }
+  #btnSteerCentre { width: 100%; }
+  /* Small dashboard overlay, closable, hidden by default. */
+  #dash {
+    position: fixed; z-index: 11; left: max(12px, env(safe-area-inset-left));
+    top: calc(58px + env(safe-area-inset-top)); width: 148px; padding: 9px 11px 10px;
+    border-radius: 16px; opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(-6px); transition: opacity .22s ease, transform .22s ease, visibility .22s;
+  }
+  #dash.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+  #dash .gearbig { font-size: 30px; font-weight: 700; line-height: 1; color: #8fc2ff; }
+  #dash .row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 5px; font-size: 11px; color: rgba(238,242,248,.66); }
+  #dash .row b { font-size: 15px; color: #eef2f8; font-variant-numeric: tabular-nums; }
+  #dashClose { position: absolute; top: 5px; right: 7px; width: 24px; height: 24px; border: none; background: none; font-size: 15px; color: rgba(238,242,248,.7); }
+  @media (max-width: 560px) {
+    #btnInteract { min-width: 56px; height: 36px; padding: 0 9px; font-size: 13px; }
+    #ipanel { top: auto; bottom: calc(66px + env(safe-area-inset-bottom)); right: 8px; transform: translateY(10px); width: 178px; max-height: 52vh; }
+    #ipanel.open { transform: translateY(0); }
+    #dash { width: 132px; top: calc(48px + env(safe-area-inset-top)); }
+  }
+  #credit {
+    position: fixed; z-index: 10; left: max(12px, env(safe-area-inset-left));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    font-size: 10px; line-height: 1.5; color: rgba(238,242,248,.55);
+    text-shadow: 0 1px 8px rgba(0,0,0,.8); max-width: 46vw;
+  }
+  #credit a { color: rgba(180,210,255,.85); text-decoration: none; }
+  @media (max-width: 560px) { #credit { max-width: 34vw; font-size: 9px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -118,10 +174,10 @@
 
 <header>
   <h1>3D 汽车环绕</h1>
-  <p>写实轿跑 · Blender 建模 · Three.js 实时渲染</p>
+  <p>真实概念车模型 · Three.js 实时渲染</p>
 </header>
 
-<div id="hint" class="glass">拖动环绕 · 双指缩放</div>
+<div id="hint" class="glass">拖动环绕 · 点车门/盖可开关</div>
 
 <div id="panel" class="glass" aria-hidden="true">
   <button id="btnRotate" class="glass on">自动旋转</button>
@@ -130,15 +186,57 @@
   <button id="btnReset" class="glass">复位视角</button>
 </div>
 
+
+<div id="dash" class="glass" aria-hidden="true">
+  <button id="dashClose" aria-label="关闭仪表盘">×</button>
+  <div class="gearbig" id="dashGear">P</div>
+  <div class="row"><span>车速 km/h</span><b id="dashSpeed">0</b></div>
+  <div class="row"><span>转速 rpm</span><b id="dashRpm">800</b></div>
+  <div class="row"><span>方向盘°</span><b id="dashSteer">0</b></div>
+</div>
+
+<div id="ipanel" class="glass" aria-hidden="true">
+  <h2>车门与盖</h2>
+  <div class="igrid">
+    <button id="btnDoorL" class="glass">左车门</button>
+    <button id="btnDoorR" class="glass">右车门</button>
+    <button id="btnHood" class="glass">前备箱</button>
+    <button id="btnHatch" class="glass">后备箱</button>
+    <button id="btnAllOpen" class="glass">全部打开</button>
+    <button id="btnAllClose" class="glass">全部关闭</button>
+  </div>
+  <h2>方向盘（联动前轮）</h2>
+  <input id="steerRange" type="range" min="-120" max="120" step="1" value="0" aria-label="方向盘转角">
+  <div class="steerlabels"><span>左转</span><span id="steerVal">0°</span><span>右转</span></div>
+  <div class="igrid"><button id="btnSteerCentre" class="glass" style="grid-column:1/-1">方向盘回正</button></div>
+  <h2>档位</h2>
+  <div class="irow gear">
+    <button class="glass gearbtn on" data-gear="P">P</button>
+    <button class="glass gearbtn" data-gear="R">R</button>
+    <button class="glass gearbtn" data-gear="N">N</button>
+    <button class="glass gearbtn" data-gear="D">D</button>
+  </div>
+  <h2>视角与仪表</h2>
+  <div class="igrid">
+    <button id="btnCabin" class="glass">驾驶位视角</button>
+    <button id="btnDash" class="glass">仪表盘</button>
+  </div>
+</div>
+
 <nav id="dock" class="glass" aria-label="汽车设置">
-  <button class="swatch on" data-color="0x6d0710" style="background:radial-gradient(circle at 32% 28%,#c94a52,#6d0710 64%)" aria-label="红色车漆"></button>
+  <button class="swatch on" data-color="0xb00000" style="background:radial-gradient(circle at 32% 28%,#c94a52,#6d0710 64%)" aria-label="红色车漆"></button>
   <button class="swatch" data-color="0x0a2d5c" style="background:radial-gradient(circle at 32% 28%,#4f83bd,#0a2d5c 64%)" aria-label="蓝色车漆"></button>
   <button class="swatch" data-color="0x0c0e11" style="background:radial-gradient(circle at 32% 28%,#59616c,#0c0e11 64%)" aria-label="黑色车漆"></button>
   <button class="swatch" data-color="0xdfe3e8" style="background:radial-gradient(circle at 32% 28%,#ffffff,#b9c0c9 64%)" aria-label="白色车漆"></button>
   <button class="swatch" data-color="0x8a6414" style="background:radial-gradient(circle at 32% 28%,#e3bd62,#8a6414 64%)" aria-label="金色车漆"></button>
   <span class="divider"></span>
+  <button id="btnInteract" class="glass" aria-expanded="false" aria-controls="ipanel">互动</button>
   <button id="btnSettings" class="glass" aria-expanded="false" aria-controls="panel">设置</button>
 </nav>
+
+<div id="credit">模型 Car Concept ©2024 Darmstadt Graphics Group GmbH（Eric Chadwick）·
+<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ·
+<a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener">Khronos glTF Sample Assets</a></div>
 
 <div id="loading"><div class="spinner"></div><div id="loadText">正在加载 3D 汽车…</div></div>
 
@@ -234,103 +332,62 @@ scene.add(floor);
 const beams = [];
 for (const side of [1, -1]) {
   const spot = new THREE.SpotLight(0xd8e8ff, 42, 14, 0.40, 0.62, 1.7);
-  spot.position.set(2.38, 0.66, side * 0.56);
-  spot.target.position.set(9, 0.08, side * 0.95);
+  spot.position.set(side * 0.55, 0.72, 2.05);
+  spot.target.position.set(side * 0.9, 0.05, 9);
   scene.add(spot, spot.target);
   beams.push(spot);
 }
 
-// Upgrade exported materials to physical PBR variants by name.
-function physicalMaterial(source) {
-  const name = source.name || '';
-  const material = new THREE.MeshPhysicalMaterial({
-    name,
-    color: source.color ? source.color.clone() : new THREE.Color(0xffffff),
-    metalness: source.metalness ?? 0,
-    roughness: source.roughness ?? 0.5,
-    transparent: !!source.transparent,
-    opacity: source.opacity ?? 1,
-    emissive: source.emissive ? source.emissive.clone() : new THREE.Color(0x000000),
-    emissiveIntensity: source.emissiveIntensity ?? 1,
-    envMapIntensity: 0.82
-  });
-  if (name.startsWith('Paint')) {
-    material.color.set(0x6d0710);
-    material.metalness = 0.18;
-    material.roughness = 0.36;
-    material.clearcoat = 1.0;
-    material.clearcoatRoughness = 0.065;
-    material.envMapIntensity = 1.18;
-  } else if (name.startsWith('Glass')) {
-    material.color.set(0x07131d);
-    material.metalness = 0;
-    material.roughness = 0.035;
-    material.transparent = true;
-    material.opacity = 0.92;
-    material.clearcoat = 1.0;
-    material.clearcoatRoughness = 0.025;
-    material.envMapIntensity = 1.55;
-  } else if (name.startsWith('GlossBlack')) {
-    material.metalness = 0.22;
-    material.roughness = 0.20;
-    material.clearcoat = 0.82;
-    material.clearcoatRoughness = 0.07;
-    material.envMapIntensity = 1.05;
-  } else if (name.startsWith('Tire')) {
-    material.metalness = 0;
-    material.roughness = 0.96;
-    material.envMapIntensity = 0.24;
-  } else if (name.startsWith('Chrome')) {
-    material.metalness = 1;
-    material.roughness = 0.16;
-    material.envMapIntensity = 1.28;
-  } else if (name.startsWith('SatinMetal')) {
-    material.metalness = 0.92;
-    material.roughness = 0.34;
-    material.envMapIntensity = 1.02;
-  } else if (name.startsWith('BrakeDisc')) {
-    material.metalness = 0.92;
-    material.roughness = 0.38;
-    material.envMapIntensity = 0.88;
-  } else if (name.startsWith('Headlight')) {
-    material.clearcoat = 1;
-    material.clearcoatRoughness = 0.03;
-    material.envMapIntensity = 1.25;
-  } else if (name.startsWith('Taillight')) {
-    material.clearcoat = 1;
-    material.clearcoatRoughness = 0.04;
-    material.envMapIntensity = 1.08;
-  }
-  return material;
-}
-
+// CarConcept (Khronos glTF Sample Assets, CC BY 4.0) ships with full PBR
+// textures, clearcoat paint and transmissive glass; GLTFLoader already
+// builds MeshPhysicalMaterials, so keep the originals and only collect
+// paint/lamp materials for the controls.
 const paintMats = [], allMats = new Set(), lampMats = [];
+const interact = {
+  ready: false, car: null, hinges: {}, steerWheel: null, frontWheels: [],
+  lever: null, open: { doorL: false, doorR: false, hood: false, hatch: false },
+  angle: { doorL: 0, doorR: 0, hood: 0, hatch: 0 },
+  steerDeg: 0, steerTarget: 0, gear: 'P', leverTilt: 0.30,
+  speed: 0, cabin: false
+};
+const OPEN_ANGLE = { doorL: -0.96, doorR: 0.96, hood: -0.66, hatch: 0.78 };
+const LEVER_TILT = { P: 0.30, R: 0.10, N: -0.10, D: -0.30 };
+
 const loader = new GLTFLoader();
 loader.load('car.glb', (gltf) => {
   const car = gltf.scene;
-  const replacements = new Map();
   car.traverse((object) => {
+    // Khronos / 3D Commerce logos on the plate and steering emblem are
+    // trademarks outside the CC BY licence: hide those nodes.
+    if (object.name === 'License Plate' || object.name === 'InteriorSteeringEmblem') {
+      object.visible = false;
+    }
     if (!object.isMesh) return;
     object.castShadow = true;
     object.receiveShadow = true;
-    const convert = (source) => {
-      if (!replacements.has(source)) {
-        const upgraded = physicalMaterial(source);
-        replacements.set(source, upgraded);
-        allMats.add(upgraded);
-        if (upgraded.name.startsWith('Paint')) paintMats.push(upgraded);
-        if (upgraded.name.startsWith('Headlight') || upgraded.name.startsWith('Taillight')) {
-          lampMats.push(upgraded);
-        }
+    const mats = Array.isArray(object.material) ? object.material : [object.material];
+    mats.forEach((material) => {
+      if (allMats.has(material)) return;
+      allMats.add(material);
+      if ('envMapIntensity' in material) material.envMapIntensity = 1.0;
+      if (material.name.startsWith('Paint 1')) paintMats.push(material);
+      if (/^(Headlight|Brakelight|Signallight)$/.test(material.name)) {
+        material.userData.baseEmissive = material.emissiveIntensity ?? 1;
+        lampMats.push(material);
       }
-      return replacements.get(source);
-    };
-    object.material = Array.isArray(object.material)
-      ? object.material.map(convert)
-      : convert(object.material);
+    });
   });
+  // Centre the car on the origin and rest its wheels on the floor.
+  const box = new THREE.Box3().setFromObject(car);
+  const centre = box.getCenter(new THREE.Vector3());
+  car.position.x -= centre.x;
+  car.position.z -= centre.z;
+  car.position.y -= box.min.y;
   scene.add(car);
+
+  rigInteractions(car);
   document.getElementById('loading').classList.add('done');
+
 }, (event) => {
   if (event.total) {
     document.getElementById('loadText').textContent =
@@ -381,9 +438,7 @@ btnLight.addEventListener('click', () => {
   btnLight.classList.toggle('on', on);
   beams.forEach((beam) => { beam.visible = on; });
   lampMats.forEach((material) => {
-    material.emissiveIntensity = on
-      ? (material.name.startsWith('Taillight') ? 1.45 : 0.72)
-      : 0.04;
+    material.emissiveIntensity = on ? material.userData.baseEmissive : 0.02;
   });
 });
 
@@ -400,7 +455,204 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+
+// ---------------- Interaction rig ----------------
+// CarConcept node tree (parsed from car.glb): doors / hood / rear hatch /
+// steering wheel parts / front wheels are independent node groups, so no
+// mesh cutting is needed. The concept car has only two doors (no rear
+// doors) and no gear-lever node; the lever is a small added mesh.
+
+function rigInteractions(car) {
+  interact.car = car;
+  car.updateMatrixWorld(true);
+  // Model-local coords are (x = width, y = length, front negative, z = up);
+  // three.js world is (x, up, -length), plus the centring offset.
+  const toWorld = (x, len, up) => new THREE.Vector3(x, up, -len).add(car.position);
+  const byName = (name) => car.getObjectByName(name);
+
+  function hinge(key, nodeName, pivot, axis) {
+    const node = byName(nodeName);
+    if (!node) return;
+    const group = new THREE.Group();
+    group.position.copy(toWorld(...pivot));
+    scene.add(group);
+    group.attach(node); // keeps world transform, rotates about the pivot
+    interact.hinges[key] = { group, axis };
+  }
+  hinge('doorL', 'BodyDoorLColor1', [1.089, -0.998, 0.643], 'y');
+  hinge('doorR', 'BodyDoorRColor1', [-1.087, -0.998, 0.643], 'y');
+  hinge('hood', 'BodyHood', [0, -1.20, 0.85], 'x');
+  hinge('hatch', 'BodyRearPanelsColor1', [0, 0.46, 1.10], 'x');
+
+  // Steering wheel: regroup the wheel parts, rotate about the column axis.
+  const cylinder = byName('InteriorSteeringCylinder');
+  if (cylinder) {
+    const group = new THREE.Group();
+    group.position.copy(toWorld(0, -0.934, 0.654));
+    scene.add(group);
+    [...cylinder.children].forEach((child) => group.attach(child));
+    interact.steerWheel = group;
+  }
+  // Front wheels: wrap each in a kingpin group at the wheel centre.
+  for (const [name, x] of [['WheelFrontL', 0.976], ['WheelFrontR', -0.976]]) {
+    const node = byName(name);
+    if (!node) continue;
+    const group = new THREE.Group();
+    group.position.copy(toWorld(x, -1.486, 0.384));
+    scene.add(group);
+    group.attach(node);
+    interact.frontWheels.push(group);
+  }
+  // Added gear lever on a small pedestal (model has no lever node).
+  const lever = new THREE.Group();
+  lever.position.copy(toWorld(0, -0.55, 0.50));
+  const dark = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.55, metalness: 0.25 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xc8ccd4, roughness: 0.22, metalness: 0.95 });
+  const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.30, 0.52), dark);
+  pedestal.position.y = -0.16;
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.21, 20), chrome);
+  stick.position.y = 0.10;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.042, 24, 18), dark);
+  knob.scale.set(1, 0.82, 1.25);
+  knob.position.y = 0.215;
+  [pedestal, stick, knob].forEach((m) => { m.castShadow = true; lever.add(m); });
+  lever.rotation.x = interact.leverTilt;
+  scene.add(lever);
+  interact.lever = lever;
+  interact.ready = true;
+}
+
+const DOOR_BUTTONS = { doorL: 'btnDoorL', doorR: 'btnDoorR', hood: 'btnHood', hatch: 'btnHatch' };
+function setOpen(key, open) {
+  interact.open[key] = open;
+  document.getElementById(DOOR_BUTTONS[key]).classList.toggle('on', open);
+}
+for (const key of Object.keys(DOOR_BUTTONS)) {
+  document.getElementById(DOOR_BUTTONS[key]).addEventListener('click', () => setOpen(key, !interact.open[key]));
+}
+document.getElementById('btnAllOpen').addEventListener('click', () =>
+  Object.keys(DOOR_BUTTONS).forEach((key) => setOpen(key, true)));
+document.getElementById('btnAllClose').addEventListener('click', () =>
+  Object.keys(DOOR_BUTTONS).forEach((key) => setOpen(key, false)));
+
+// Tap a door / hood / hatch on the car itself to toggle it (drag = orbit).
+const raycaster = new THREE.Raycaster();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downAt || !interact.ready) return;
+  const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+  downAt = null;
+  if (moved > 6) return;
+  const pointer = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObject(interact.car, true)[0];
+  if (!hit) return;
+  let node = hit.object, key = null;
+  while (node && !key) {
+    const n = node.name || '';
+    if (/DoorL/.test(n)) key = 'doorL';
+    else if (/DoorR/.test(n)) key = 'doorR';
+    else if (/Hood|Headlights/.test(n)) key = 'hood';
+    else if (/Rear|Taillights|TurnsignalsRear/.test(n)) key = 'hatch';
+    node = node.parent;
+  }
+  if (key) setOpen(key, !interact.open[key]);
+});
+
+const ipanel = document.getElementById('ipanel');
+const btnInteract = document.getElementById('btnInteract');
+btnInteract.addEventListener('click', () => {
+  const open = !ipanel.classList.contains('open');
+  ipanel.classList.toggle('open', open);
+  ipanel.setAttribute('aria-hidden', String(!open));
+  btnInteract.setAttribute('aria-expanded', String(open));
+  btnInteract.textContent = open ? '收起' : '互动';
+});
+
+const steerRange = document.getElementById('steerRange');
+steerRange.addEventListener('input', () => {
+  interact.steerTarget = Number(steerRange.value);
+  document.getElementById('steerVal').textContent = steerRange.value + '°';
+});
+document.getElementById('btnSteerCentre').addEventListener('click', () => {
+  steerRange.value = '0';
+  steerRange.dispatchEvent(new Event('input'));
+});
+
+const dash = document.getElementById('dash');
+const btnDash = document.getElementById('btnDash');
+function setDash(open) {
+  dash.classList.toggle('open', open);
+  dash.setAttribute('aria-hidden', String(!open));
+  btnDash.classList.toggle('on', open);
+}
+btnDash.addEventListener('click', () => setDash(!dash.classList.contains('open')));
+document.getElementById('dashClose').addEventListener('click', () => setDash(false));
+
+document.querySelectorAll('.gearbtn').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.gearbtn').forEach((b) => b.classList.remove('on'));
+    button.classList.add('on');
+    interact.gear = button.dataset.gear;
+    document.getElementById('dashGear').textContent = interact.gear;
+    setDash(true); // show the corresponding dashboard readout
+  });
+});
+
+const btnCabin = document.getElementById('btnCabin');
+btnCabin.addEventListener('click', () => {
+  interact.cabin = !interact.cabin;
+  btnCabin.classList.toggle('on', interact.cabin);
+  controls.autoRotate = false;
+  btnRotate.classList.remove('on');
+  if (interact.cabin && interact.car) {
+    const off = interact.car.position;
+    camera.position.set(off.x, 1.04 + off.y, 0.02 + off.z);
+    controls.target.set(off.x, 0.74 + off.y, 1.35 + off.z);
+    controls.minDistance = 0.05;
+    setDash(true);
+  } else {
+    controls.minDistance = 3.4;
+    resetView();
+  }
+});
+
+const STEER_AXIS = new THREE.Vector3(-0.096, -0.357, -0.929).normalize();
+let dashTick = 0;
+function stepInteractions(dt) {
+  const ease = 1 - Math.exp(-dt * 5.2);
+  for (const key of Object.keys(interact.hinges)) {
+    const target = interact.open[key] ? OPEN_ANGLE[key] : 0;
+    interact.angle[key] += (target - interact.angle[key]) * ease;
+    const { group, axis } = interact.hinges[key];
+    group.rotation[axis] = interact.angle[key];
+  }
+  interact.steerDeg += (interact.steerTarget - interact.steerDeg) * ease;
+  const steerRad = THREE.MathUtils.degToRad(interact.steerDeg);
+  if (interact.steerWheel) {
+    interact.steerWheel.quaternion.setFromAxisAngle(STEER_AXIS, -steerRad);
+  }
+  interact.frontWheels.forEach((g) => { g.rotation.y = -steerRad * 0.42; });
+  if (interact.lever) {
+    interact.leverTilt += (LEVER_TILT[interact.gear] - interact.leverTilt) * ease;
+    interact.lever.rotation.x = interact.leverTilt;
+  }
+  const speedTarget = interact.gear === 'D' ? 58 : interact.gear === 'R' ? 9 : 0;
+  interact.speed += (speedTarget - interact.speed) * (1 - Math.exp(-dt * 0.55));
+  if (++dashTick % 6 === 0 && dash.classList.contains('open')) {
+    document.getElementById('dashSpeed').textContent = Math.round(interact.speed);
+    const rpm = 800 + interact.speed * 52 + (interact.gear === 'N' ? 850 : 0);
+    document.getElementById('dashRpm').textContent = Math.round(rpm / 10) * 10;
+    document.getElementById('dashSteer').textContent = Math.round(interact.steerDeg);
+  }
+}
+
+let lastTime = performance.now();
 renderer.setAnimationLoop(() => {
+  const now = performance.now();
+  stepInteractions(Math.min((now - lastTime) / 1000, 0.05));
+  lastTime = now;
   controls.update();
   renderer.render(scene, camera);
 });
